@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Caída Libre</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial;
+    text-align: center;
+    background: linear-gradient(#6dd5fa, #ffffff);
+}
+
+.panel {
+    background: white;
+    padding: 15px;
+    border-radius: 12px;
+    width: 300px;
+    margin: 15px auto;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+}
+
+input {
+    width: 90%;
+    padding: 8px;
+    margin: 5px;
+}
+
+button {
+    padding: 8px 15px;
+    background: #1976D2;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+#res {
+    margin-top: 10px;
+    font-weight: bold;
+}
+
+canvas {
+    display: block;
+    margin: auto;
+}
+</style>
+</head>
+
+<body>
+
+<h2>Simulación de Caída Libre</h2>
+
+<div class="panel">
+    <input type="number" id="altura" placeholder="Altura (m)">
+    <input type="number" id="v0" placeholder="Velocidad inicial (m/s)">
+    <button onclick="iniciar()">Simular</button>
+
+    <div id="res"></div>
+</div>
+
+<canvas id="canvas" width="600" height="400"></canvas>
+
+<script>
+let ctx = document.getElementById("canvas").getContext("2d");
+let anim;
+
+function iniciar() {
+    cancelAnimationFrame(anim);
+
+    let h = parseFloat(document.getElementById("altura").value);
+    let v0 = parseFloat(document.getElementById("v0").value);
+    let g = 9.8;
+
+    if (isNaN(h) || isNaN(v0)) {
+        alert("Ingrese datos válidos");
+        return;
+    }
+
+    // cálculo del tiempo usando fórmula cuadrática
+    let a = -0.5 * g;
+    let b = v0;
+    let c = h;
+
+    let tTotal = (-b - Math.sqrt(b*b - 4*a*c)) / (2*a);
+    let vf = v0 + g * tTotal;
+
+    // altura máxima
+    let hmax = h;
+    if (v0 < 0) {
+        let tsube = -v0 / g;
+        hmax = h + v0*tsube - 0.5*g*tsube*tsube;
+    }
+
+    // RESULTADOS FORMAL
+    document.getElementById("res").innerHTML =
+        `Tiempo: ${tTotal.toFixed(2)} segundos<br>
+         Velocidad final: ${vf.toFixed(2)} m/s<br>
+         Altura máxima: ${hmax.toFixed(2)} m`;
+
+    let t = 0;
+    let escala = 300/(hmax + 10);
+
+    function dibujarEscena() {
+        // cielo
+        let grad = ctx.createLinearGradient(0,0,0,400);
+        grad.addColorStop(0,"#6dd5fa");
+        grad.addColorStop(1,"#ffffff");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0,0,600,400);
+
+        // edificio
+        ctx.fillStyle="#333";
+        ctx.fillRect(80,80,120,270);
+
+        // ventanas
+        ctx.fillStyle="#ffd54f";
+        for(let i=0;i<6;i++){
+            ctx.fillRect(100,100+i*40,25,20);
+            ctx.fillRect(140,100+i*40,25,20);
+        }
+
+        // suelo
+        ctx.fillStyle="green";
+        ctx.fillRect(0,350,600,50);
+
+        dibujarPersonaje();
+    }
+
+    function dibujarPersonaje() {
+        // cabeza
+        ctx.beginPath();
+        ctx.arc(170,60,12,0,Math.PI*2);
+        ctx.fillStyle="#f1c27d";
+        ctx.fill();
+
+        // cuello
+        ctx.fillStyle="#d9a066";
+        ctx.fillRect(165,70,10,5);
+
+        // torso
+        ctx.fillStyle="#1976D2";
+        ctx.fillRect(155,75,30,40);
+
+        // piernas
+        ctx.fillStyle="#0D47A1";
+        ctx.fillRect(155,115,12,40);
+        ctx.fillRect(173,115,12,40);
+
+        // brazo izquierdo
+        ctx.beginPath();
+        ctx.moveTo(155,85);
+        ctx.lineTo(130,110);
+        ctx.strokeStyle="#1976D2";
+        ctx.lineWidth=6;
+        ctx.stroke();
+
+        // brazo derecho
+        ctx.beginPath();
+        ctx.moveTo(185,85);
+        ctx.lineTo(220,70);
+        ctx.stroke();
+
+        // mano
+        ctx.beginPath();
+        ctx.arc(220,70,5,0,Math.PI*2);
+        ctx.fillStyle="#f1c27d";
+        ctx.fill();
+    }
+
+    function animar() {
+        ctx.clearRect(0,0,600,400);
+        dibujarEscena();
+
+        let y = h + v0*t - 0.5*g*t*t;
+        let py = 350 - (y*escala);
+
+        // objeto
+        ctx.beginPath();
+        ctx.arc(300,py,10,0,Math.PI*2);
+        ctx.fillStyle="red";
+        ctx.fill();
+
+        t += 0.05;
+
+        if (y > 0) {
+            anim = requestAnimationFrame(animar);
+        }
+    }
+
+    animar();
+}
+</script>
+
+</body>
+</html>
